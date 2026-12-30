@@ -64,7 +64,7 @@ export const StudentAccessPage: React.FC = () => {
             <h2 className="text-xl font-semibold">Student Examination Access</h2>
           </div>
           <p className="text-sm text-slate-600 mb-6">
-            Enter your registered details and examination access code to begin.
+            Enter your details to begin the examination.
           </p>
 
           {error && (
@@ -82,7 +82,7 @@ export const StudentAccessPage: React.FC = () => {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="As per university records"
+                placeholder="Enter your full name"
                 className="w-full px-3 py-2 border border-[#D5DAE2] rounded focus:outline-none focus:ring-2 focus:ring-[#14336B]"
               />
             </div>
