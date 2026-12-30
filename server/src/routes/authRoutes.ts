@@ -48,6 +48,7 @@ authRouter.post('/admin/login', loginLimiter, async (req, res, next) => {
     setAuthCookie(res, token);
 
     res.json({
+      token,
       user: {
         id: user._id.toString(),
         role: 'ADMIN',
@@ -137,6 +138,7 @@ authRouter.post('/student/access', loginLimiter, async (req, res, next) => {
     setAuthCookie(res, token);
 
     res.json({
+      token,
       user: {
         id: student._id.toString(),
         role: 'STUDENT',

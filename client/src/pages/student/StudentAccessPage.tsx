@@ -21,6 +21,7 @@ export const StudentAccessPage: React.FC = () => {
         rollNumber: rollNumber.trim(),
         phoneNumber: phoneNumber.trim(),
       });
+      if (res.data.token) sessionStorage.setItem('vvit_token', res.data.token);
       const examId = res.data.examinationId;
       navigate(`/student/instructions/${examId}`);
     } catch (err: unknown) {

@@ -47,7 +47,11 @@ export function clearAuthCookie(res: Response): void {
 }
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction): void {
-  const token = req.cookies?.[AUTH_COOKIE_NAME];
+  const bearer = req.headers.authorization?.startsWith('Bearer ')
+    ? req.headers.authorization.slice(7)
+    : undefined;
+  const queryToken = typeof req.query.token === 'string' ? req.query.token : undefined;
+  const token = req.cookies?.[AUTH_COOKIE_NAME] || bearer || queryToken;
   if (!token) {
     throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
   }

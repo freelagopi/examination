@@ -136,6 +136,7 @@ publicExamRouter.post('/exams/:publicExamId/access', async (req, res, next) => {
       .lean();
 
     res.json({
+      token,
       user: {
         id: student._id.toString(),
         role: 'STUDENT',

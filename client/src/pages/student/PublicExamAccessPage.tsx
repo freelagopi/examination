@@ -57,6 +57,7 @@ export const PublicExamAccessPage: React.FC = () => {
         rollNumber: rollNumber.trim(),
         phoneNumber: phoneNumber.trim(),
       });
+      if (accessRes.data.token) sessionStorage.setItem('vvit_token', accessRes.data.token);
 
       if (accessRes.data.existingAttemptStatus === 'SUBMITTED' || accessRes.data.existingAttemptStatus === 'AUTO_SUBMITTED') {
         navigate(`/student/result/${accessRes.data.existingAttemptId}`);

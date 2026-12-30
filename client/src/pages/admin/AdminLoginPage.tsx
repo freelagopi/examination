@@ -15,7 +15,8 @@ export const AdminLoginPage: React.FC = () => {
     setError(null);
     setLoading(true);
     try {
-      await api.post('/auth/admin/login', { email: email.trim(), password });
+      const res = await api.post('/auth/admin/login', { email: email.trim(), password });
+      if (res.data.token) sessionStorage.setItem('vvit_token', res.data.token);
       navigate('/admin/dashboard');
     } catch (err: unknown) {
       const msg =
