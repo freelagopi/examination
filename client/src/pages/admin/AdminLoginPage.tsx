@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Lock, AlertCircle } from 'lucide-react';
 import { api } from '../../services/api';
 
@@ -76,12 +76,6 @@ export const AdminLoginPage: React.FC = () => {
             <span>{loading ? 'Signing in...' : 'Sign In'}</span>
           </button>
         </form>
-
-        <div className="mt-6 text-center">
-          <Link to="/" className="text-xs text-[#14336B] hover:underline">
-            Back to Student Examination Access
-          </Link>
-        </div>
       </div>
     </div>
   );
