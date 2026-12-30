@@ -104,9 +104,11 @@ export const StudentAccessPage: React.FC = () => {
               <input
                 type="tel"
                 required
+                maxLength={10}
+                pattern="[0-9]{10}"
                 value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="e.g. 9876543210"
+                onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="10-digit mobile number"
                 className="w-full px-3 py-2 border border-[#D5DAE2] rounded focus:outline-none focus:ring-2 focus:ring-[#14336B]"
               />
             </div>

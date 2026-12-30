@@ -63,7 +63,7 @@ authRouter.post('/admin/login', loginLimiter, async (req, res, next) => {
 const studentAccessSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
   rollNumber: z.string().min(2, 'Roll number is required'),
-  phoneNumber: z.string().min(10, 'Valid phone number is required').max(15),
+  phoneNumber: z.string().regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
   accessCode: z.string().optional(),
 });
 

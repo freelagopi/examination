@@ -80,7 +80,7 @@ publicExamRouter.get('/exams/:publicExamId', async (req, res, next) => {
 const publicAccessSchema = z.object({
   fullName: z.string().min(2),
   rollNumber: z.string().min(2),
-  phoneNumber: z.string().min(10).max(15).optional(),
+  phoneNumber: z.string().regex(/^\d{10}$/, 'Phone number must be exactly 10 digits').optional(),
   accessCode: z.string().optional(),
 });
 
