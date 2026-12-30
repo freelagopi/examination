@@ -109,6 +109,7 @@ async function run(): Promise<void> {
         subject,
         questionType,
         imageUrl: `/api/questions/image/${fileName}`,
+        imageData: questionImgs[i],
         options: questionType === 'MCQ' ? ['A', 'B', 'C', 'D'] : [],
         correctAnswer: isDeleted ? 'del' : rawKey,
         positiveMarks: 1,

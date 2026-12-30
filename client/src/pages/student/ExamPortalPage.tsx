@@ -408,7 +408,11 @@ export const ExamPortalPage: React.FC = () => {
           <div className="flex-1 p-5 overflow-auto">
             <div className="mb-6 overflow-auto border border-[#D5DAE2] rounded p-3 bg-white">
               <img
-                src={currentQuestion.imageUrl}
+                src={
+                  currentQuestion.imageUrl.startsWith('/api')
+                    ? `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/api$/, '')}${currentQuestion.imageUrl}`
+                    : currentQuestion.imageUrl
+                }
                 alt={`Question ${currentQuestion.questionNumber}`}
                 style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top left' }}
                 className="max-w-full h-auto"

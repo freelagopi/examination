@@ -16,18 +16,29 @@ export const studentRouter = Router();
 
 const QUESTIONS_DIR = path.resolve(process.cwd(), 'storage/questions');
 
-studentRouter.get('/questions/image/:filename', requireAuth, (req, res, next) => {
+studentRouter.get('/questions/image/:filename', requireAuth, async (req, res, next) => {
   try {
     const filename = path.basename(String(req.params.filename));
     if (!/^(exam_[a-f0-9]+_)?q\d+\.png$/i.test(filename)) {
       throw new AppError('Invalid image filename', 400, 'INVALID_FILENAME');
     }
     const fullPath = path.join(QUESTIONS_DIR, filename);
-    if (!fs.existsSync(fullPath)) {
-      throw new AppError('Question image not found', 404, 'IMAGE_NOT_FOUND');
-    }
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    res.sendFile(fullPath);
+    if (fs.existsSync(fullPath)) {
+      res.sendFile(fullPath);
+      return;
+    }
+
+    const q = await Question.findOne({ imageUrl: `/api/questions/image/${filename}` })
+      .select('imageData')
+      .lean();
+    if (q?.imageData) {
+      res.setHeader('Content-Type', 'image/png');
+      res.send(Buffer.from(q.imageData, 'base64'));
+      return;
+    }
+
+    throw new AppError('Question image not found', 404, 'IMAGE_NOT_FOUND');
   } catch (err) {
     next(err);
   }

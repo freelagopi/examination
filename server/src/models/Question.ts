@@ -10,6 +10,7 @@ export interface IQuestion extends Document {
   subject: SubjectName;
   questionType: QuestionType;
   imageUrl: string;
+  imageData?: string;
   options: string[];
   correctAnswer: string;
   positiveMarks: number;
@@ -31,6 +32,7 @@ const questionSchema = new Schema<IQuestion>({
   subject: { type: String, enum: ['Mathematics', 'Physics', 'Chemistry'], required: true },
   questionType: { type: String, enum: ['MCQ', 'NUMERICAL'], required: true },
   imageUrl: { type: String, required: true },
+  imageData: { type: String },
   options: { type: [String], default: ['A', 'B', 'C', 'D'] },
   correctAnswer: { type: String, required: true },
   positiveMarks: { type: Number, required: true, default: 4 },
