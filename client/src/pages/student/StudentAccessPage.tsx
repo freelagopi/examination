@@ -8,7 +8,6 @@ export const StudentAccessPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [rollNumber, setRollNumber] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [accessCode, setAccessCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -21,7 +20,6 @@ export const StudentAccessPage: React.FC = () => {
         fullName: fullName.trim(),
         rollNumber: rollNumber.trim(),
         phoneNumber: phoneNumber.trim(),
-        accessCode: accessCode.trim(),
       });
       const examId = res.data.examinationId;
       navigate(`/student/instructions/${examId}`);
@@ -109,20 +107,6 @@ export const StudentAccessPage: React.FC = () => {
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 placeholder="e.g. 9876543210"
-                className="w-full px-3 py-2 border border-[#D5DAE2] rounded focus:outline-none focus:ring-2 focus:ring-[#14336B]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-[#17202E] mb-1">
-                Examination Access Code / PIN
-              </label>
-              <input
-                type="password"
-                required
-                value={accessCode}
-                onChange={(e) => setAccessCode(e.target.value)}
-                placeholder="Enter access code"
                 className="w-full px-3 py-2 border border-[#D5DAE2] rounded focus:outline-none focus:ring-2 focus:ring-[#14336B]"
               />
             </div>

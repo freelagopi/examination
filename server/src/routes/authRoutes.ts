@@ -64,7 +64,7 @@ const studentAccessSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
   rollNumber: z.string().min(2, 'Roll number is required'),
   phoneNumber: z.string().min(10, 'Valid phone number is required').max(15),
-  accessCode: z.string().min(3, 'Access code is required'),
+  accessCode: z.string().optional(),
 });
 
 authRouter.post('/student/access', loginLimiter, async (req, res, next) => {
@@ -99,7 +99,7 @@ authRouter.post('/student/access', loginLimiter, async (req, res, next) => {
       if (!activeExam) {
         throw new AppError('No active examination available', 403, 'NO_ACTIVE_EXAM');
       }
-      const accessCodeHash = await bcrypt.hash(accessCode.trim(), 10);
+      const accessCodeHash = await bcrypt.hash((accessCode || 'OPEN').trim(), 10);
       const created = await ExamAssignment.create({
         examinationId: activeExam._id,
         studentId: student._id,
@@ -112,13 +112,10 @@ authRouter.post('/student/access', loginLimiter, async (req, res, next) => {
 
     let matchedExamId: string | null = null;
     for (const assignment of assignments) {
-      const ok = await bcrypt.compare(accessCode.trim(), assignment.accessCodeHash);
-      if (ok) {
-        const exam = await Examination.findById(assignment.examinationId);
-        if (exam && (exam.status === 'Active' || exam.status === 'Closed')) {
-          matchedExamId = exam._id.toString();
-          break;
-        }
+      const exam = await Examination.findById(assignment.examinationId);
+      if (exam && (exam.status === 'Active' || exam.status === 'Closed')) {
+        matchedExamId = exam._id.toString();
+        break;
       }
     }
 
