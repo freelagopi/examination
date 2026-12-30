@@ -410,7 +410,7 @@ export const ExamPortalPage: React.FC = () => {
               <img
                 src={
                   currentQuestion.imageUrl.startsWith('/api')
-                    ? `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/api$/, '')}${currentQuestion.imageUrl}`
+                    ? `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/api$/, '')}${currentQuestion.imageUrl}?token=${sessionStorage.getItem('vvit_token') || ''}`
                     : currentQuestion.imageUrl
                 }
                 alt={`Question ${currentQuestion.questionNumber}`}

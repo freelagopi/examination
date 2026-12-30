@@ -277,7 +277,11 @@ export const AdminExamsPage: React.FC = () => {
                       </div>
                     </div>
                     <img
-                      src={q.imageUrl}
+                      src={
+                        q.imageUrl.startsWith('/api')
+                          ? `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/api$/, '')}${q.imageUrl}?token=${sessionStorage.getItem('vvit_token') || ''}`
+                          : q.imageUrl
+                      }
                       alt={`Question ${q.questionNumber}`}
                       className="max-w-full h-auto border border-[#D5DAE2] rounded p-2"
                     />
