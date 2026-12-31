@@ -22,6 +22,10 @@ export const AdminCreateExamPage: React.FC = () => {
   const [maximumMarks, setMaximumMarks] = useState(75);
   const [questionPdf, setQuestionPdf] = useState<File | null>(null);
   const [answerKeyPdf, setAnswerKeyPdf] = useState<File | null>(null);
+  const [studentsFile, setStudentsFile] = useState<File | null>(null);
+  const [eligibleStudents, setEligibleStudents] = useState<
+    Array<{ fullName: string; rollNumber: string; phoneNumber: string }>
+  >([]);
   const [extracting, setExtracting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +35,10 @@ export const AdminCreateExamPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const handleExtract = async () => {
+    if (!questionPdf || !answerKeyPdf || !studentsFile) {
+      setError('All 3 files (Question Paper PDF, Answer Key PDF, and Eligible Students CSV/Excel) are mandatory.');
+      return;
+    }
     setExtracting(true);
     setError(null);
     try {
@@ -39,19 +47,34 @@ export const AdminCreateExamPage: React.FC = () => {
       formData.append('durationMinutes', String(durationMinutes));
       formData.append('totalQuestions', String(totalQuestions));
       formData.append('maximumMarks', String(maximumMarks));
-      if (questionPdf) formData.append('questionPaper', questionPdf);
-      if (answerKeyPdf) formData.append('answerKey', answerKeyPdf);
+      formData.append('questionPaper', questionPdf);
+      formData.append('answerKey', answerKeyPdf);
 
-      const res = await api.post('/admin/exams/extract-pdfs', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const stuForm = new FormData();
+      stuForm.append('studentsFile', studentsFile);
+
+      const [res, stuRes] = await Promise.all([
+        api.post('/admin/exams/extract-pdfs', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        }),
+        api.post('/admin/exams/parse-students', stuForm, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        }),
+      ]);
+
+      if (!stuRes.data.students || stuRes.data.students.length === 0) {
+        setError('No valid student rows found. Ensure columns: Full Name, Roll Number, Phone Number (10 digits).');
+        return;
+      }
+
       setQuestions(res.data.questions);
+      setEligibleStudents(stuRes.data.students);
       setSelectedQNum(1);
       setStep(3);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error
-          ?.message || 'Failed to extract PDFs. Please check your login session and try again.';
+          ?.message || 'Failed to extract files. Please check your login session and try again.';
       setError(msg);
     } finally {
       setExtracting(false);
@@ -111,6 +134,12 @@ export const AdminCreateExamPage: React.FC = () => {
           isDeleted: q.isDeleted,
         })),
       });
+
+      if (eligibleStudents.length > 0) {
+        await api.post(`/admin/exams/${examId}/students/import`, {
+          students: eligibleStudents,
+        });
+      }
 
       if (publish) {
         await api.post(`/admin/exams/${examId}/publish`);
@@ -184,11 +213,11 @@ export const AdminCreateExamPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <label className="border-2 border-dashed border-[#D5DAE2] rounded-lg p-5 flex flex-col items-center justify-center cursor-pointer hover:bg-[#F6F7F9]">
               <Upload className="w-6 h-6 text-[#14336B] mb-2" />
-              <span className="text-sm font-medium">Question Paper PDF</span>
-              <span className="text-xs text-slate-500 mt-1">
+              <span className="text-sm font-medium">1. Question Paper PDF *</span>
+              <span className="text-xs text-slate-500 mt-1 text-center">
                 {questionPdf ? questionPdf.name : 'Click to select PDF'}
               </span>
               <input
@@ -201,8 +230,8 @@ export const AdminCreateExamPage: React.FC = () => {
 
             <label className="border-2 border-dashed border-[#D5DAE2] rounded-lg p-5 flex flex-col items-center justify-center cursor-pointer hover:bg-[#F6F7F9]">
               <Upload className="w-6 h-6 text-[#1D7A46] mb-2" />
-              <span className="text-sm font-medium">Answer Key PDF</span>
-              <span className="text-xs text-slate-500 mt-1">
+              <span className="text-sm font-medium">2. Answer Key PDF *</span>
+              <span className="text-xs text-slate-500 mt-1 text-center">
                 {answerKeyPdf ? answerKeyPdf.name : 'Click to select PDF'}
               </span>
               <input
@@ -210,6 +239,20 @@ export const AdminCreateExamPage: React.FC = () => {
                 accept="application/pdf"
                 className="hidden"
                 onChange={(e) => setAnswerKeyPdf(e.target.files?.[0] ?? null)}
+              />
+            </label>
+
+            <label className="border-2 border-dashed border-[#D5DAE2] rounded-lg p-5 flex flex-col items-center justify-center cursor-pointer hover:bg-[#F6F7F9]">
+              <Upload className="w-6 h-6 text-[#B5492F] mb-2" />
+              <span className="text-sm font-medium">3. Eligible Students (CSV/Excel) *</span>
+              <span className="text-xs text-slate-500 mt-1 text-center">
+                {studentsFile ? studentsFile.name : 'Full Name, Roll Number, Phone Number'}
+              </span>
+              <input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                className="hidden"
+                onChange={(e) => setStudentsFile(e.target.files?.[0] ?? null)}
               />
             </label>
           </div>

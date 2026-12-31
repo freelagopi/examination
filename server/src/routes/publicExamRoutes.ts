@@ -93,31 +93,36 @@ publicExamRouter.post('/exams/:publicExamId/access', async (req, res, next) => {
     }
 
     const normalizedRoll = rollNumber.trim().toUpperCase();
-    let student = await Student.findOne({ rollNumber: normalizedRoll });
+    const student = await Student.findOne({ rollNumber: normalizedRoll, isActive: true });
     if (!student) {
-      student = await Student.create({
-        fullName: fullName.trim(),
-        rollNumber: normalizedRoll,
-        phoneNumber: phoneNumber?.trim(),
-        isActive: true,
-      });
-    } else if (student.fullName.trim().toLowerCase() !== fullName.trim().toLowerCase()) {
-      throw new AppError('Full name does not match registered roll number', 401, 'NAME_MISMATCH');
+      throw new AppError(
+        'You are not in the eligible student list for this examination',
+        403,
+        'NOT_ELIGIBLE'
+      );
     }
 
-    let assignment = await ExamAssignment.findOne({
+    const assignment = await ExamAssignment.findOne({
       examinationId: exam._id,
       studentId: student._id,
+      isEligible: { $ne: false },
     });
     if (!assignment) {
-      const hash = await bcrypt.hash((accessCode || 'OPEN').trim(), 10);
-      assignment = await ExamAssignment.create({
-        examinationId: exam._id,
-        studentId: student._id,
-        accessCodeHash: hash,
-        allowedAttempts: 1,
-        assignedAt: new Date(),
-      });
+      throw new AppError(
+        'You are not eligible or your access is disabled for this examination',
+        403,
+        'NOT_ELIGIBLE'
+      );
+    }
+
+    const expectedName = (assignment.registeredFullName || student.fullName).trim().toLowerCase();
+    if (expectedName !== fullName.trim().toLowerCase()) {
+      throw new AppError('Full name does not match the eligible student record', 401, 'NAME_MISMATCH');
+    }
+
+    const expectedPhone = (assignment.registeredPhoneNumber || student.phoneNumber || '').trim();
+    if (expectedPhone && phoneNumber && expectedPhone !== phoneNumber.trim()) {
+      throw new AppError('Phone number does not match the eligible student record', 401, 'PHONE_MISMATCH');
     }
 
     const token = signAuthToken({

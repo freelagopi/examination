@@ -5,6 +5,10 @@ export interface IExamAssignment extends Document {
   studentId: Types.ObjectId;
   accessCodeHash: string;
   allowedAttempts: number;
+  isEligible: boolean;
+  registeredFullName?: string;
+  registeredRollNumber?: string;
+  registeredPhoneNumber?: string;
   assignedAt: Date;
 }
 
@@ -13,6 +17,10 @@ const examAssignmentSchema = new Schema<IExamAssignment>({
   studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
   accessCodeHash: { type: String, required: true },
   allowedAttempts: { type: Number, required: true, default: 1, min: 1 },
+  isEligible: { type: Boolean, default: true },
+  registeredFullName: { type: String, trim: true },
+  registeredRollNumber: { type: String, uppercase: true, trim: true },
+  registeredPhoneNumber: { type: String, trim: true },
   assignedAt: { type: Date, default: Date.now },
 });
 

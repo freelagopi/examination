@@ -621,6 +621,159 @@ adminRouter.post('/sync/run', async (_req, res, next) => {
   }
 });
 
+adminRouter.post(
+  '/exams/parse-students',
+  pdfUpload.single('studentsFile'),
+  async (req, res, next) => {
+    try {
+      if (!req.file) {
+        throw new AppError('Eligible Students CSV/Excel file is required', 400, 'FILE_REQUIRED');
+      }
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const rows: Array<{ fullName: string; rollNumber: string; phoneNumber: string }> = [];
+
+      if (ext === '.csv') {
+        const records = parse(req.file.buffer.toString('utf8'), {
+          columns: true,
+          skip_empty_lines: true,
+          trim: true,
+        }) as Array<Record<string, string>>;
+        for (const r of records) {
+          const fullName = (r.fullName || r['Full Name'] || r.name || r.Name || '').trim();
+          const rollNumber = (r.rollNumber || r['Roll Number'] || r.roll || r.Roll || '')
+            .trim()
+            .toUpperCase();
+          const phoneNumber = (
+            r.phoneNumber ||
+            r['Phone Number'] ||
+            r.phone ||
+            r.mobile ||
+            r.Mobile ||
+            ''
+          )
+            .replace(/\D/g, '')
+            .slice(-10);
+          if (fullName && rollNumber && /^\d{10}$/.test(phoneNumber)) {
+            rows.push({ fullName, rollNumber, phoneNumber });
+          }
+        }
+      } else if (ext === '.xlsx' || ext === '.xls') {
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(req.file.buffer as unknown as ArrayBuffer);
+        const sheet = wb.worksheets[0];
+        const headers: string[] = [];
+        sheet.eachRow((row, rowNum) => {
+          const vals = (row.values as unknown[]).slice(1).map((v) => String(v ?? '').trim());
+          if (rowNum === 1) {
+            vals.forEach((h) => headers.push(h.toLowerCase()));
+            return;
+          }
+          const obj: Record<string, string> = {};
+          headers.forEach((h, idx) => {
+            obj[h] = vals[idx] || '';
+          });
+          const fullName = (obj['full name'] || obj.fullname || obj.name || '').trim();
+          const rollNumber = (obj['roll number'] || obj.rollnumber || obj.roll || '')
+            .trim()
+            .toUpperCase();
+          const phoneNumber = (
+            obj['phone number'] ||
+            obj.phonenumber ||
+            obj.phone ||
+            obj.mobile ||
+            ''
+          )
+            .replace(/\D/g, '')
+            .slice(-10);
+          if (fullName && rollNumber && /^\d{10}$/.test(phoneNumber)) {
+            rows.push({ fullName, rollNumber, phoneNumber });
+          }
+        });
+      } else {
+        throw new AppError('Unsupported file format. Upload .csv or .xlsx', 400, 'INVALID_FILE');
+      }
+
+      res.json({ students: rows, count: rows.length });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminRouter.post('/exams/:id/students/import', async (req, res, next) => {
+  try {
+    const exam = await Examination.findById(req.params.id);
+    if (!exam) throw new AppError('Examination not found', 404, 'EXAM_NOT_FOUND');
+
+    const students = z
+      .array(
+        z.object({
+          fullName: z.string().min(2),
+          rollNumber: z.string().min(2),
+          phoneNumber: z.string().regex(/^\d{10}$/),
+        })
+      )
+      .min(1)
+      .parse(req.body.students);
+
+    const openHash = await bcrypt.hash('OPEN', 10);
+    let importedCount = 0;
+
+    for (const s of students) {
+      const roll = s.rollNumber.trim().toUpperCase();
+      const studentDoc = await Student.findOneAndUpdate(
+        { rollNumber: roll },
+        { fullName: s.fullName.trim(), rollNumber: roll, phoneNumber: s.phoneNumber, isActive: true },
+        { upsert: true, new: true }
+      );
+      await ExamAssignment.findOneAndUpdate(
+        { examinationId: exam._id, studentId: studentDoc._id },
+        {
+          accessCodeHash: openHash,
+          allowedAttempts: 1,
+          isEligible: true,
+          registeredFullName: s.fullName.trim(),
+          registeredRollNumber: roll,
+          registeredPhoneNumber: s.phoneNumber,
+          assignedAt: new Date(),
+        },
+        { upsert: true, new: true }
+      );
+      importedCount += 1;
+    }
+
+    res.json({ importedCount });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.get('/exams/:id/students', async (req, res, next) => {
+  try {
+    const assignments = await ExamAssignment.find({ examinationId: req.params.id })
+      .populate('studentId', 'fullName rollNumber phoneNumber')
+      .lean();
+    res.json({ students: assignments });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.patch('/exams/:id/students/:assignmentId', async (req, res, next) => {
+  try {
+    const isEligible = Boolean(req.body.isEligible);
+    const updated = await ExamAssignment.findOneAndUpdate(
+      { _id: req.params.assignmentId, examinationId: req.params.id },
+      { $set: { isEligible } },
+      { new: true }
+    );
+    if (!updated) throw new AppError('Student assignment not found', 404, 'NOT_FOUND');
+    res.json({ assignment: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
 const createExamSchema = z.object({
   title: z.string().min(3),
   description: z.string().optional(),
