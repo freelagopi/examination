@@ -93,40 +93,32 @@ publicExamRouter.post('/exams/:publicExamId/access', async (req, res, next) => {
     }
 
     const normalizedRoll = rollNumber.trim().toUpperCase();
-    const student = await Student.findOne({ rollNumber: normalizedRoll, isActive: true });
+    let student = await Student.findOne({ rollNumber: normalizedRoll });
     if (!student) {
-      throw new AppError(
-        'You are not in the eligible student list for this examination',
-        403,
-        'NOT_ELIGIBLE'
-      );
+      student = await Student.create({
+        fullName: fullName.trim(),
+        rollNumber: normalizedRoll,
+        phoneNumber: phoneNumber?.trim(),
+        isActive: true,
+      });
+    } else if (student.fullName.trim().toLowerCase() !== fullName.trim().toLowerCase()) {
+      throw new AppError('Full name does not match registered roll number', 401, 'NAME_MISMATCH');
     }
 
-    const assignment = await ExamAssignment.findOne({
+    let assignment = await ExamAssignment.findOne({
       examinationId: exam._id,
       studentId: student._id,
-      isEligible: { $ne: false },
     });
     if (!assignment) {
-      throw new AppError(
-        'You are not eligible or your access is disabled for this examination',
-        403,
-        'NOT_ELIGIBLE'
-      );
-    }
-
-    const expectedName = (assignment.registeredFullName || student.fullName).trim().toLowerCase();
-    if (expectedName !== fullName.trim().toLowerCase()) {
-      throw new AppError('Full name does not match the eligible student record', 401, 'NAME_MISMATCH');
-    }
-
-    const expectedPhone = (assignment.registeredPhoneNumber || '').trim();
-    if (expectedPhone && phoneNumber && expectedPhone !== phoneNumber.trim()) {
-      throw new AppError('Phone number does not match the eligible student record', 401, 'PHONE_MISMATCH');
-    }
-    if (!expectedPhone && phoneNumber && !student.phoneNumber) {
-      student.phoneNumber = phoneNumber.trim();
-      await student.save();
+      const hash = await bcrypt.hash((accessCode || 'OPEN').trim(), 10);
+      assignment = await ExamAssignment.create({
+        examinationId: exam._id,
+        studentId: student._id,
+        accessCodeHash: hash,
+        allowedAttempts: 1,
+        isEligible: true,
+        assignedAt: new Date(),
+      });
     }
 
     const token = signAuthToken({
