@@ -136,7 +136,7 @@ export const ExamPortalPage: React.FC = () => {
       setRemainingSeconds((prev) => {
         if (prev <= 1) {
           clearInterval(tick);
-          navigate(`/student/result/${attemptId}`, { replace: true });
+          handleSubmit();
           return 0;
         }
         return prev - 1;
