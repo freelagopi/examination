@@ -45,8 +45,8 @@ const examinationSchema = new Schema<IExamination>(
     totalQuestions: { type: Number, required: true, min: 1 },
     maximumMarks: { type: Number, required: true, min: 1 },
     markingScheme: {
-      correct: { type: Number, required: true, default: 1 },
-      wrong: { type: Number, required: true, default: 0 },
+      correct: { type: Number, required: true, default: 4 },
+      wrong: { type: Number, required: true, default: -1 },
       unanswered: { type: Number, required: true, default: 0 },
     },
     startDate: { type: Date },

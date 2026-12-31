@@ -93,8 +93,8 @@ export const InstructionsPage: React.FC = () => {
               </li>
               <li>Each subject has 20 Multiple Choice Questions (MCQs) and 5 Numerical questions.</li>
               <li>
-                <strong>Marking Scheme:</strong> +1 mark for each correct answer, and 0 marks for
-                wrong or unanswered questions (no negative marking).
+                <strong>Marking Scheme:</strong> +4 marks for each correct answer, -1 mark for each
+                wrong answer, and 0 marks for unanswered questions.
               </li>
               <li>
                 The countdown timer is controlled by the server. Refreshing the browser will resume

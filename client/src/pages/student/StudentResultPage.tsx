@@ -135,19 +135,19 @@ export const StudentResultPage: React.FC = () => {
                   <td className="p-2.5 border-b border-[#D5DAE2] font-medium">
                     {result.mathematicsScore}
                   </td>
-                  <td className="p-2.5 border-b border-[#D5DAE2]">25</td>
+                  <td className="p-2.5 border-b border-[#D5DAE2]">100</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 border-b border-[#D5DAE2]">Physics</td>
                   <td className="p-2.5 border-b border-[#D5DAE2] font-medium">
                     {result.physicsScore}
                   </td>
-                  <td className="p-2.5 border-b border-[#D5DAE2]">25</td>
+                  <td className="p-2.5 border-b border-[#D5DAE2]">100</td>
                 </tr>
                 <tr>
                   <td className="p-2.5">Chemistry</td>
                   <td className="p-2.5 font-medium">{result.chemistryScore}</td>
-                  <td className="p-2.5">25</td>
+                  <td className="p-2.5">100</td>
                 </tr>
               </tbody>
             </table>

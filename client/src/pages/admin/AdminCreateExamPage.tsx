@@ -19,7 +19,7 @@ export const AdminCreateExamPage: React.FC = () => {
   const [title, setTitle] = useState('VVIT JEE Main Mock Test');
   const [durationMinutes, setDurationMinutes] = useState(180);
   const [totalQuestions, setTotalQuestions] = useState(75);
-  const [maximumMarks, setMaximumMarks] = useState(75);
+  const [maximumMarks, setMaximumMarks] = useState(300);
   const [questionPdf, setQuestionPdf] = useState<File | null>(null);
   const [answerKeyPdf, setAnswerKeyPdf] = useState<File | null>(null);
   const [extracting, setExtracting] = useState(false);
@@ -182,7 +182,7 @@ export const AdminCreateExamPage: React.FC = () => {
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   setTotalQuestions(v);
-                  setMaximumMarks(v);
+                  setMaximumMarks(v * 4);
                 }}
                 className="w-full px-3 py-2 text-sm border border-[#D5DAE2] rounded"
               />

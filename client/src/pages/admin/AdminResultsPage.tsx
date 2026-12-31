@@ -102,7 +102,7 @@ export const AdminResultsPage: React.FC = () => {
         cell: (i) => i.getValue(),
       }),
       columnHelper.accessor('totalScore', {
-        header: 'Total / 75',
+        header: 'Total / 300',
         cell: (i) => <span className="font-semibold text-[#14336B]">{i.getValue()}</span>,
       }),
       columnHelper.accessor('correctCount', { header: 'Correct' }),
@@ -189,7 +189,7 @@ export const AdminResultsPage: React.FC = () => {
             {rows.length > 0 &&
               ` • Page Avg Score: ${(
                 rows.reduce((acc, r) => acc + r.totalScore, 0) / rows.length
-              ).toFixed(2)} / 75`}
+              ).toFixed(2)} / 300`}
           </p>
         </div>
 
@@ -369,19 +369,19 @@ export const AdminResultsPage: React.FC = () => {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span>Total Score:</span>
-                <strong>{selectedRow.totalScore} / 75</strong>
+                <strong>{selectedRow.totalScore} / 300</strong>
               </div>
               <div className="flex justify-between">
                 <span>Mathematics:</span>
-                <strong>{selectedRow.mathematicsScore} / 25</strong>
+                <strong>{selectedRow.mathematicsScore} / 100</strong>
               </div>
               <div className="flex justify-between">
                 <span>Physics:</span>
-                <strong>{selectedRow.physicsScore} / 25</strong>
+                <strong>{selectedRow.physicsScore} / 100</strong>
               </div>
               <div className="flex justify-between">
                 <span>Chemistry:</span>
-                <strong>{selectedRow.chemistryScore} / 25</strong>
+                <strong>{selectedRow.chemistryScore} / 100</strong>
               </div>
               <div className="flex justify-between">
                 <span>Correct / Wrong / Unanswered:</span>

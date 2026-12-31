@@ -378,7 +378,7 @@ export const ExamPortalPage: React.FC = () => {
               </span>
               {currentQuestion.isDeleted && (
                 <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                  Deleted (+1 awarded)
+                  Deleted (+4 awarded)
                 </span>
               )}
             </div>
