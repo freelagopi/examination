@@ -630,7 +630,30 @@ adminRouter.post(
         throw new AppError('Eligible Students CSV/Excel file is required', 400, 'FILE_REQUIRED');
       }
       const ext = path.extname(req.file.originalname).toLowerCase();
-      const rows: Array<{ fullName: string; rollNumber: string; phoneNumber: string }> = [];
+      const normHeader = (h: string) => h.trim().toLowerCase().replace(/[._]/g, ' ').replace(/\s+/g, ' ');
+
+      const seenRolls = new Map<string, { fullName: string; rollNumber: string; phoneNumber?: string; section?: string; gender?: string }>();
+      const worksheets: Array<{ name: string; validCount: number }> = [];
+      let duplicatesCount = 0;
+      let withoutPhoneCount = 0;
+
+      const processRow = (obj: Record<string, string>) => {
+        const fullName = (obj['full name'] || obj['student name'] || obj['name'] || obj['studentname'] || '').trim();
+        const rollNumber = (obj['roll no'] || obj['roll number'] || obj['rollno'] || obj['app no'] || obj['application number'] || obj['rollnumber'] || '').trim().toUpperCase();
+        const rawPhone = (obj['phone number'] || obj['mobile number'] || obj['contact number'] || obj['phonenumber'] || obj['phone'] || obj['mobile'] || '').replace(/\D/g, '').slice(-10);
+        const phoneNumber = /^\d{10}$/.test(rawPhone) ? rawPhone : undefined;
+        const section = (obj['sec'] || obj['section'] || '').trim() || undefined;
+        const gender = (obj['gen'] || obj['gender'] || '').trim() || undefined;
+
+        if (!fullName || !rollNumber) return false;
+        if (seenRolls.has(rollNumber)) {
+          duplicatesCount += 1;
+          return false;
+        }
+        if (!phoneNumber) withoutPhoneCount += 1;
+        seenRolls.set(rollNumber, { fullName, rollNumber, phoneNumber, section, gender });
+        return true;
+      };
 
       if (ext === '.csv') {
         const records = parse(req.file.buffer.toString('utf8'), {
@@ -638,62 +661,49 @@ adminRouter.post(
           skip_empty_lines: true,
           trim: true,
         }) as Array<Record<string, string>>;
+        let validCount = 0;
         for (const r of records) {
-          const fullName = (r.fullName || r['Full Name'] || r.name || r.Name || '').trim();
-          const rollNumber = (r.rollNumber || r['Roll Number'] || r.roll || r.Roll || '')
-            .trim()
-            .toUpperCase();
-          const phoneNumber = (
-            r.phoneNumber ||
-            r['Phone Number'] ||
-            r.phone ||
-            r.mobile ||
-            r.Mobile ||
-            ''
-          )
-            .replace(/\D/g, '')
-            .slice(-10);
-          if (fullName && rollNumber && /^\d{10}$/.test(phoneNumber)) {
-            rows.push({ fullName, rollNumber, phoneNumber });
-          }
+          const obj: Record<string, string> = {};
+          for (const [k, v] of Object.entries(r)) obj[normHeader(k)] = String(v ?? '').trim();
+          if (processRow(obj)) validCount += 1;
         }
+        worksheets.push({ name: 'CSV', validCount });
       } else if (ext === '.xlsx' || ext === '.xls') {
         const wb = new ExcelJS.Workbook();
         await wb.xlsx.load(req.file.buffer as unknown as ArrayBuffer);
-        const sheet = wb.worksheets[0];
-        const headers: string[] = [];
-        sheet.eachRow((row, rowNum) => {
-          const vals = (row.values as unknown[]).slice(1).map((v) => String(v ?? '').trim());
-          if (rowNum === 1) {
-            vals.forEach((h) => headers.push(h.toLowerCase()));
-            return;
-          }
-          const obj: Record<string, string> = {};
-          headers.forEach((h, idx) => {
-            obj[h] = vals[idx] || '';
+        for (const sheet of wb.worksheets) {
+          let headers: string[] = [];
+          let validCount = 0;
+          sheet.eachRow((row) => {
+            const vals = (row.values as unknown[]).slice(1).map((v) => String(v ?? '').trim());
+            if (vals.every((v) => !v)) return;
+            if (headers.length === 0) {
+              const joined = vals.map(normHeader).join(' ');
+              if (joined.includes('name') || joined.includes('roll')) {
+                headers = vals.map(normHeader);
+              }
+              return;
+            }
+            const obj: Record<string, string> = {};
+            headers.forEach((h, idx) => {
+              obj[h] = vals[idx] || '';
+            });
+            if (processRow(obj)) validCount += 1;
           });
-          const fullName = (obj['full name'] || obj.fullname || obj.name || '').trim();
-          const rollNumber = (obj['roll number'] || obj.rollnumber || obj.roll || '')
-            .trim()
-            .toUpperCase();
-          const phoneNumber = (
-            obj['phone number'] ||
-            obj.phonenumber ||
-            obj.phone ||
-            obj.mobile ||
-            ''
-          )
-            .replace(/\D/g, '')
-            .slice(-10);
-          if (fullName && rollNumber && /^\d{10}$/.test(phoneNumber)) {
-            rows.push({ fullName, rollNumber, phoneNumber });
-          }
-        });
+          worksheets.push({ name: sheet.name, validCount });
+        }
       } else {
         throw new AppError('Unsupported file format. Upload .csv or .xlsx', 400, 'INVALID_FILE');
       }
 
-      res.json({ students: rows, count: rows.length });
+      const students = Array.from(seenRolls.values());
+      res.json({
+        worksheets,
+        students,
+        count: students.length,
+        duplicatesCount,
+        withoutPhoneCount,
+      });
     } catch (err) {
       next(err);
     }
@@ -710,7 +720,9 @@ adminRouter.post('/exams/:id/students/import', async (req, res, next) => {
         z.object({
           fullName: z.string().min(2),
           rollNumber: z.string().min(2),
-          phoneNumber: z.string().regex(/^\d{10}$/),
+          phoneNumber: z.string().optional(),
+          section: z.string().optional(),
+          gender: z.string().optional(),
         })
       )
       .min(1)
@@ -723,7 +735,12 @@ adminRouter.post('/exams/:id/students/import', async (req, res, next) => {
       const roll = s.rollNumber.trim().toUpperCase();
       const studentDoc = await Student.findOneAndUpdate(
         { rollNumber: roll },
-        { fullName: s.fullName.trim(), rollNumber: roll, phoneNumber: s.phoneNumber, isActive: true },
+        {
+          fullName: s.fullName.trim(),
+          rollNumber: roll,
+          ...(s.phoneNumber ? { phoneNumber: s.phoneNumber } : {}),
+          isActive: true,
+        },
         { upsert: true, new: true }
       );
       await ExamAssignment.findOneAndUpdate(

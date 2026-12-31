@@ -120,9 +120,13 @@ publicExamRouter.post('/exams/:publicExamId/access', async (req, res, next) => {
       throw new AppError('Full name does not match the eligible student record', 401, 'NAME_MISMATCH');
     }
 
-    const expectedPhone = (assignment.registeredPhoneNumber || student.phoneNumber || '').trim();
+    const expectedPhone = (assignment.registeredPhoneNumber || '').trim();
     if (expectedPhone && phoneNumber && expectedPhone !== phoneNumber.trim()) {
       throw new AppError('Phone number does not match the eligible student record', 401, 'PHONE_MISMATCH');
+    }
+    if (!expectedPhone && phoneNumber && !student.phoneNumber) {
+      student.phoneNumber = phoneNumber.trim();
+      await student.save();
     }
 
     const token = signAuthToken({
