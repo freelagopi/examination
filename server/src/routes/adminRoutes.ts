@@ -729,37 +729,61 @@ adminRouter.post('/exams/:id/students/import', async (req, res, next) => {
       .parse(req.body.students);
 
     const openHash = await bcrypt.hash('OPEN', 10);
-    let importedCount = 0;
-
-    for (const s of students) {
+    const studentOps = students.map((s) => {
       const roll = s.rollNumber.trim().toUpperCase();
-      const studentDoc = await Student.findOneAndUpdate(
-        { rollNumber: roll },
-        {
-          fullName: s.fullName.trim(),
-          rollNumber: roll,
-          ...(s.phoneNumber ? { phoneNumber: s.phoneNumber } : {}),
-          isActive: true,
+      return {
+        updateOne: {
+          filter: { rollNumber: roll },
+          update: {
+            $set: {
+              fullName: s.fullName.trim(),
+              rollNumber: roll,
+              ...(s.phoneNumber ? { phoneNumber: s.phoneNumber } : {}),
+              isActive: true,
+            },
+          },
+          upsert: true,
         },
-        { upsert: true, new: true }
-      );
-      await ExamAssignment.findOneAndUpdate(
-        { examinationId: exam._id, studentId: studentDoc._id },
-        {
-          accessCodeHash: openHash,
-          allowedAttempts: 1,
-          isEligible: true,
-          registeredFullName: s.fullName.trim(),
-          registeredRollNumber: roll,
-          registeredPhoneNumber: s.phoneNumber,
-          assignedAt: new Date(),
-        },
-        { upsert: true, new: true }
-      );
-      importedCount += 1;
+      };
+    });
+    await Student.bulkWrite(studentOps, { ordered: false });
+
+    const rolls = students.map((s) => s.rollNumber.trim().toUpperCase());
+    const studentDocs = await Student.find({ rollNumber: { $in: rolls } })
+      .select('_id rollNumber')
+      .lean();
+    const rollToId = new Map(studentDocs.map((d) => [d.rollNumber, d._id]));
+
+    const assignmentOps = students
+      .map((s) => {
+        const roll = s.rollNumber.trim().toUpperCase();
+        const studentId = rollToId.get(roll);
+        if (!studentId) return null;
+        return {
+          updateOne: {
+            filter: { examinationId: exam._id, studentId },
+            update: {
+              $set: {
+                accessCodeHash: openHash,
+                allowedAttempts: 1,
+                isEligible: true,
+                registeredFullName: s.fullName.trim(),
+                registeredRollNumber: roll,
+                registeredPhoneNumber: s.phoneNumber,
+                assignedAt: new Date(),
+              },
+            },
+            upsert: true,
+          },
+        };
+      })
+      .filter((op): op is NonNullable<typeof op> => op !== null);
+
+    if (assignmentOps.length > 0) {
+      await ExamAssignment.bulkWrite(assignmentOps, { ordered: false });
     }
 
-    res.json({ importedCount });
+    res.json({ importedCount: assignmentOps.length });
   } catch (err) {
     next(err);
   }
