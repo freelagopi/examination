@@ -632,12 +632,12 @@ adminRouter.post(
       const ext = path.extname(req.file.originalname).toLowerCase();
       const normHeader = (h: string) => h.trim().toLowerCase().replace(/[._]/g, ' ').replace(/\s+/g, ' ');
 
-      const seenRolls = new Map<string, { fullName: string; rollNumber: string; phoneNumber?: string; section?: string; gender?: string }>();
+      const seenRolls = new Map<string, { fullName: string; rollNumber: string; phoneNumber?: string; section?: string; gender?: string; worksheet: string }>();
       const worksheets: Array<{ name: string; validCount: number }> = [];
       let duplicatesCount = 0;
       let withoutPhoneCount = 0;
 
-      const processRow = (obj: Record<string, string>) => {
+      const processRow = (obj: Record<string, string>, worksheetName: string) => {
         const fullName = (obj['full name'] || obj['student name'] || obj['name'] || obj['studentname'] || '').trim();
         const rollNumber = (obj['roll no'] || obj['roll number'] || obj['rollno'] || obj['app no'] || obj['application number'] || obj['rollnumber'] || '').trim().toUpperCase();
         const rawPhone = (obj['phone number'] || obj['mobile number'] || obj['contact number'] || obj['phonenumber'] || obj['phone'] || obj['mobile'] || '').replace(/\D/g, '').slice(-10);
@@ -651,7 +651,7 @@ adminRouter.post(
           return false;
         }
         if (!phoneNumber) withoutPhoneCount += 1;
-        seenRolls.set(rollNumber, { fullName, rollNumber, phoneNumber, section, gender });
+        seenRolls.set(rollNumber, { fullName, rollNumber, phoneNumber, section, gender, worksheet: worksheetName });
         return true;
       };
 
@@ -665,7 +665,7 @@ adminRouter.post(
         for (const r of records) {
           const obj: Record<string, string> = {};
           for (const [k, v] of Object.entries(r)) obj[normHeader(k)] = String(v ?? '').trim();
-          if (processRow(obj)) validCount += 1;
+          if (processRow(obj, 'CSV')) validCount += 1;
         }
         worksheets.push({ name: 'CSV', validCount });
       } else if (ext === '.xlsx' || ext === '.xls') {
@@ -688,7 +688,7 @@ adminRouter.post(
             headers.forEach((h, idx) => {
               obj[h] = vals[idx] || '';
             });
-            if (processRow(obj)) validCount += 1;
+            if (processRow(obj, 'CSV')) validCount += 1;
           });
           worksheets.push({ name: sheet.name, validCount });
         }

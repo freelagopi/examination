@@ -13,9 +13,19 @@ interface ExtractedQuestion {
   status: 'VERIFIED' | 'NEEDS_REVIEW';
 }
 
+interface ExtractedStudent {
+  fullName: string;
+  rollNumber: string;
+  phoneNumber?: string;
+  section?: string;
+  gender?: string;
+  worksheet?: string;
+  selected: boolean;
+}
+
 export const AdminCreateExamPage: React.FC = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<1 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [title, setTitle] = useState('VVIT JEE Main Mock Test');
   const [durationMinutes, setDurationMinutes] = useState(180);
   const [totalQuestions, setTotalQuestions] = useState(75);
@@ -23,9 +33,14 @@ export const AdminCreateExamPage: React.FC = () => {
   const [questionPdf, setQuestionPdf] = useState<File | null>(null);
   const [answerKeyPdf, setAnswerKeyPdf] = useState<File | null>(null);
   const [studentsFile, setStudentsFile] = useState<File | null>(null);
-  const [eligibleStudents, setEligibleStudents] = useState<
-    Array<{ fullName: string; rollNumber: string; phoneNumber: string }>
-  >([]);
+  const [eligibleStudents, setEligibleStudents] = useState<ExtractedStudent[]>([]);
+  const [worksheets, setWorksheets] = useState<Array<{ name: string; validCount: number }>>([]);
+  const [duplicatesCount, setDuplicatesCount] = useState(0);
+  const [stuSearch, setStuSearch] = useState('');
+  const [stuSheetFilter, setStuSheetFilter] = useState('');
+  const [stuPage, setStuPage] = useState(1);
+  const [approvalChecked, setApprovalChecked] = useState(false);
+  const [studentsApproved, setStudentsApproved] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,9 +83,18 @@ export const AdminCreateExamPage: React.FC = () => {
       }
 
       setQuestions(res.data.questions);
-      setEligibleStudents(stuRes.data.students);
+      setEligibleStudents(
+        (stuRes.data.students as Array<Omit<ExtractedStudent, 'selected'>>).map((s) => ({
+          ...s,
+          selected: true,
+        }))
+      );
+      setWorksheets(stuRes.data.worksheets || []);
+      setDuplicatesCount(stuRes.data.duplicatesCount || 0);
+      setStudentsApproved(false);
+      setApprovalChecked(false);
       setSelectedQNum(1);
-      setStep(3);
+      setStep(2);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error
@@ -135,9 +159,10 @@ export const AdminCreateExamPage: React.FC = () => {
         })),
       });
 
-      if (eligibleStudents.length > 0) {
+      const selectedStudents = eligibleStudents.filter((s) => s.selected);
+      if (selectedStudents.length > 0) {
         await api.post(`/admin/exams/${examId}/students/import`, {
-          students: eligibleStudents,
+          students: selectedStudents,
         });
       }
 
@@ -163,10 +188,13 @@ export const AdminCreateExamPage: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 text-xs">
           <span className={`px-2.5 py-1 rounded ${step === 1 ? 'bg-[#14336B] text-white' : 'bg-emerald-100 text-[#1D7A46]'}`}>
-            1. Upload PDFs
+            1. Upload Files
+          </span>
+          <span className={`px-2.5 py-1 rounded ${step === 2 ? 'bg-[#14336B] text-white' : step === 3 ? 'bg-emerald-100 text-[#1D7A46]' : 'bg-slate-200'}`}>
+            2. Review Questions
           </span>
           <span className={`px-2.5 py-1 rounded ${step === 3 ? 'bg-[#14336B] text-white' : 'bg-slate-200'}`}>
-            2. Review & Publish
+            3. Review & Approve Students
           </span>
         </div>
       </div>
@@ -268,7 +296,7 @@ export const AdminCreateExamPage: React.FC = () => {
             </button>
           </div>
         </div>
-      ) : (
+      ) : step === 2 ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div className="bg-white border border-[#D5DAE2] rounded p-3">
@@ -423,12 +451,182 @@ export const AdminCreateExamPage: React.FC = () => {
             </button>
             <button
               type="button"
-              disabled={saving}
-              onClick={() => handleSaveExam(true)}
-              className="px-5 py-2 rounded bg-[#1D7A46] text-white text-sm font-medium disabled:opacity-60"
+              onClick={() => setStep(3)}
+              className="px-5 py-2 rounded bg-[#14336B] text-white text-sm font-medium"
             >
-              {saving ? 'Publishing...' : 'Publish Examination'}
+              Next: Review Students →
             </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="bg-white border border-[#D5DAE2] rounded p-3">
+              <div className="text-xs text-slate-500">Total Extracted</div>
+              <div className="text-xl font-bold">{eligibleStudents.length}</div>
+            </div>
+            <div className="bg-white border border-[#D5DAE2] rounded p-3">
+              <div className="text-xs text-slate-500">Selected Eligible</div>
+              <div className="text-xl font-bold text-[#1D7A46]">
+                {eligibleStudents.filter((s) => s.selected).length}
+              </div>
+            </div>
+            <div className="bg-white border border-[#D5DAE2] rounded p-3">
+              <div className="text-xs text-slate-500">Duplicates Skipped</div>
+              <div className="text-xl font-bold text-amber-700">{duplicatesCount}</div>
+            </div>
+            <div className="bg-white border border-[#D5DAE2] rounded p-3">
+              <div className="text-xs text-slate-500">Worksheets</div>
+              <div className="text-xl font-bold">{worksheets.length}</div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#D5DAE2] rounded-lg p-3 flex flex-wrap items-center gap-3">
+            <input
+              type="text"
+              value={stuSearch}
+              onChange={(e) => {
+                setStuPage(1);
+                setStuSearch(e.target.value);
+              }}
+              placeholder="Search by student name or roll number..."
+              className="flex-1 min-w-[200px] px-3 py-1.5 text-xs border border-[#D5DAE2] rounded"
+            />
+            <select
+              value={stuSheetFilter}
+              onChange={(e) => {
+                setStuPage(1);
+                setStuSheetFilter(e.target.value);
+              }}
+              className="px-3 py-1.5 text-xs border border-[#D5DAE2] rounded bg-white"
+            >
+              <option value="">All Worksheets</option>
+              {worksheets.map((w) => (
+                <option key={w.name} value={w.name}>
+                  {w.name} ({w.validCount})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="bg-white border border-[#D5DAE2] rounded-lg overflow-hidden">
+            <div className="max-h-[360px] overflow-y-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-[#F6F7F9] sticky top-0 border-b border-[#D5DAE2]">
+                  <tr>
+                    <th className="p-2.5">
+                      <input
+                        type="checkbox"
+                        checked={eligibleStudents.every((s) => s.selected)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setEligibleStudents((prev) => prev.map((s) => ({ ...s, selected: checked })));
+                          setStudentsApproved(false);
+                        }}
+                      />
+                    </th>
+                    <th className="p-2.5">S.No</th>
+                    <th className="p-2.5">Student Name</th>
+                    <th className="p-2.5">Roll Number</th>
+                    <th className="p-2.5">Phone</th>
+                    <th className="p-2.5">Section</th>
+                    <th className="p-2.5">Gender</th>
+                    <th className="p-2.5">Worksheet</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eligibleStudents
+                    .filter((s) => {
+                      if (stuSheetFilter && s.worksheet !== stuSheetFilter) return false;
+                      if (stuSearch.trim()) {
+                        const q = stuSearch.trim().toLowerCase();
+                        return s.fullName.toLowerCase().includes(q) || s.rollNumber.toLowerCase().includes(q);
+                      }
+                      return true;
+                    })
+                    .slice((stuPage - 1) * 50, stuPage * 50)
+                    .map((s, idx) => (
+                      <tr key={s.rollNumber} className="border-b border-[#D5DAE2] hover:bg-[#F6F7F9]">
+                        <td className="p-2.5">
+                          <input
+                            type="checkbox"
+                            checked={s.selected}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setEligibleStudents((prev) =>
+                                prev.map((item) =>
+                                  item.rollNumber === s.rollNumber ? { ...item, selected: checked } : item
+                                )
+                              );
+                              setStudentsApproved(false);
+                            }}
+                          />
+                        </td>
+                        <td className="p-2.5">{(stuPage - 1) * 50 + idx + 1}</td>
+                        <td className="p-2.5 font-medium">{s.fullName}</td>
+                        <td className="p-2.5">{s.rollNumber}</td>
+                        <td className="p-2.5">{s.phoneNumber || '—'}</td>
+                        <td className="p-2.5">{s.section || '—'}</td>
+                        <td className="p-2.5">{s.gender || '—'}</td>
+                        <td className="p-2.5">{s.worksheet || '—'}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-3 py-2 border-t border-[#D5DAE2] flex justify-between items-center text-xs">
+              <span>Page {stuPage}</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={stuPage <= 1}
+                  onClick={() => setStuPage((p) => p - 1)}
+                  className="px-2.5 py-1 border rounded disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={stuPage * 50 >= eligibleStudents.length}
+                  onClick={() => setStuPage((p) => p + 1)}
+                  className="px-2.5 py-1 border rounded disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#D5DAE2] rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+            <label className="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={approvalChecked}
+                onChange={(e) => {
+                  setApprovalChecked(e.target.checked);
+                  if (!e.target.checked) setStudentsApproved(false);
+                }}
+              />
+              <span>I have reviewed and approved the selected students for this examination.</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!approvalChecked || eligibleStudents.filter((s) => s.selected).length === 0}
+                onClick={() => setStudentsApproved(true)}
+                className="px-4 py-2 rounded bg-[#14336B] text-white text-xs font-medium disabled:opacity-50"
+              >
+                {studentsApproved ? 'Student List Approved ✓' : 'Approve Student List'}
+              </button>
+              <button
+                type="button"
+                disabled={saving || !studentsApproved || eligibleStudents.filter((s) => s.selected).length === 0}
+                onClick={() => handleSaveExam(true)}
+                className="px-5 py-2 rounded bg-[#1D7A46] text-white text-sm font-medium disabled:opacity-50"
+              >
+                {saving ? 'Publishing...' : 'Publish Examination'}
+              </button>
+            </div>
           </div>
         </div>
       )}
