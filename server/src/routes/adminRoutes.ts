@@ -946,7 +946,7 @@ async function buildResultsQuery(query: Record<string, unknown>) {
   }
 
   let results = await Result.find(filter)
-    .populate('studentId', 'fullName rollNumber')
+    .populate('studentId', 'fullName rollNumber phoneNumber')
     .populate('attemptId', 'status')
     .populate('examinationId', 'title')
     .sort({ totalScore: -1, accuracy: -1, timeTakenSeconds: 1 })
@@ -954,13 +954,18 @@ async function buildResultsQuery(query: Record<string, unknown>) {
 
   // Compute internal mock-test rank
   const ranked = results.map((r, idx) => {
-    const student = r.studentId as unknown as { fullName: string; rollNumber: string } | null;
+    const student = r.studentId as unknown as {
+      fullName: string;
+      rollNumber: string;
+      phoneNumber?: string;
+    } | null;
     const attempt = r.attemptId as unknown as { status: string } | null;
     const exam = r.examinationId as unknown as { title: string } | null;
     return {
       ...r,
       studentName: student?.fullName ?? 'Unknown',
       rollNumber: student?.rollNumber ?? 'Unknown',
+      phoneNumber: student?.phoneNumber ?? '',
       examTitle: exam?.title ?? 'VVIT JEE Main Mock Test',
       attemptStatus: attempt?.status ?? 'SUBMITTED',
       mockTestRank: idx + 1,
@@ -1028,10 +1033,11 @@ adminRouter.get('/results/export', async (req, res, next) => {
       'S.No',
       'Student Name',
       'Roll Number',
-      'Mathematics Marks / 100',
-      'Physics Marks / 100',
-      'Chemistry Marks / 100',
-      'Total Marks / 300',
+      'Phone Number',
+      'Mathematics Marks',
+      'Physics Marks',
+      'Chemistry Marks',
+      'Total Marks',
       'Correct Answers',
       'Wrong Answers',
       'Unanswered Questions',
@@ -1050,6 +1056,7 @@ adminRouter.get('/results/export', async (req, res, next) => {
           idx + 1,
           sanitizeSpreadsheetCell(r.studentName),
           sanitizeSpreadsheetCell(r.rollNumber),
+          sanitizeSpreadsheetCell(r.phoneNumber),
           r.mathematicsScore,
           r.physicsScore,
           r.chemistryScore,
@@ -1081,6 +1088,7 @@ adminRouter.get('/results/export', async (req, res, next) => {
         idx + 1,
         sanitizeSpreadsheetCell(r.studentName),
         sanitizeSpreadsheetCell(r.rollNumber),
+        sanitizeSpreadsheetCell(r.phoneNumber),
         r.mathematicsScore,
         r.physicsScore,
         r.chemistryScore,
