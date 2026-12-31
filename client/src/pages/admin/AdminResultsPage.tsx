@@ -102,7 +102,7 @@ export const AdminResultsPage: React.FC = () => {
         cell: (i) => i.getValue(),
       }),
       columnHelper.accessor('totalScore', {
-        header: 'Total / 300',
+        header: 'Total / 75',
         cell: (i) => <span className="font-semibold text-[#14336B]">{i.getValue()}</span>,
       }),
       columnHelper.accessor('correctCount', { header: 'Correct' }),
@@ -184,7 +184,13 @@ export const AdminResultsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-[#14336B]">Mini Table View Report</h1>
-          <p className="text-xs text-slate-500">{total} total student results</p>
+          <p className="text-xs text-slate-500">
+            {total} total student results
+            {rows.length > 0 &&
+              ` • Page Avg Score: ${(
+                rows.reduce((acc, r) => acc + r.totalScore, 0) / rows.length
+              ).toFixed(2)} / 75`}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -363,19 +369,19 @@ export const AdminResultsPage: React.FC = () => {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span>Total Score:</span>
-                <strong>{selectedRow.totalScore} / 300</strong>
+                <strong>{selectedRow.totalScore} / 75</strong>
               </div>
               <div className="flex justify-between">
                 <span>Mathematics:</span>
-                <strong>{selectedRow.mathematicsScore} / 100</strong>
+                <strong>{selectedRow.mathematicsScore} / 25</strong>
               </div>
               <div className="flex justify-between">
                 <span>Physics:</span>
-                <strong>{selectedRow.physicsScore} / 100</strong>
+                <strong>{selectedRow.physicsScore} / 25</strong>
               </div>
               <div className="flex justify-between">
                 <span>Chemistry:</span>
-                <strong>{selectedRow.chemistryScore} / 100</strong>
+                <strong>{selectedRow.chemistryScore} / 25</strong>
               </div>
               <div className="flex justify-between">
                 <span>Correct / Wrong / Unanswered:</span>
