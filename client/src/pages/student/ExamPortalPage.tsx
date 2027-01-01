@@ -374,12 +374,16 @@ export const ExamPortalPage: React.FC = () => {
               <span className="font-semibold text-sm text-[#14336B]">
                 Question {currentQuestion.questionNumber}
               </span>
-              <span className="text-xs px-2 py-0.5 rounded bg-slate-200 text-[#17202E]">
-                {currentQuestion.questionType === 'MCQ' ? 'Single Choice MCQ' : 'Numerical Value'}
+              <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-[#14336B] font-medium">
+                {currentQuestion.questionType === 'MCQ' ? 'Single correct answer' : 'Numerical Value'}
               </span>
-              {currentQuestion.isDeleted && (
+              {currentQuestion.isDeleted ? (
                 <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800">
                   Deleted (+4 awarded)
+                </span>
+              ) : (
+                <span className="text-xs px-2 py-0.5 rounded bg-orange-50 text-[#B5492F] font-medium">
+                  +{currentQuestion.positiveMarks} / {currentQuestion.negativeMarks}
                 </span>
               )}
             </div>
@@ -418,7 +422,7 @@ export const ExamPortalPage: React.FC = () => {
             </div>
 
             {currentQuestion.questionType === 'MCQ' ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
+              <div className="space-y-2.5 max-w-2xl">
                 {['A', 'B', 'C', 'D'].map((opt) => {
                   const selected = currentResp?.selectedAnswer === opt;
                   return (
@@ -432,13 +436,20 @@ export const ExamPortalPage: React.FC = () => {
                           currentResp?.isMarkedForReview ?? false
                         )
                       }
-                      className={`py-2.5 px-4 rounded border text-sm font-medium transition-colors ${
+                      className={`w-full py-3 px-4 rounded-lg border text-sm font-medium flex items-center gap-3 text-left transition-colors ${
                         selected
-                          ? 'bg-[#14336B] text-white border-[#14336B]'
+                          ? 'bg-blue-50 text-[#14336B] border-[#14336B] ring-1 ring-[#14336B]'
                           : 'bg-white text-[#17202E] border-[#D5DAE2] hover:bg-[#F6F7F9]'
                       }`}
                     >
-                      Option {opt}
+                      <span
+                        className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                          selected ? 'border-[#14336B]' : 'border-slate-400'
+                        }`}
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-[#14336B]" />}
+                      </span>
+                      <span>Option {opt}</span>
                     </button>
                   );
                 })}
