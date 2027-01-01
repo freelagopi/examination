@@ -9,6 +9,7 @@ import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminExamsPage } from './pages/admin/AdminExamsPage';
+import { AdminExamResultsPage } from './pages/admin/AdminExamResultsPage';
 import { AdminCreateExamPage } from './pages/admin/AdminCreateExamPage';
 import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
 import { AdminAttemptsPage } from './pages/admin/AdminAttemptsPage';
@@ -30,6 +31,7 @@ export function App() {
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboardPage />} />
           <Route path="exams" element={<AdminExamsPage />} />
+          <Route path="exams/:examId/results" element={<AdminExamResultsPage />} />
           <Route path="exams/create" element={<AdminCreateExamPage />} />
           <Route path="students" element={<AdminStudentsPage />} />
           <Route path="attempts" element={<AdminAttemptsPage />} />

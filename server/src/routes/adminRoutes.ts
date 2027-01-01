@@ -626,6 +626,120 @@ adminRouter.post('/sync/run', async (_req, res, next) => {
   }
 });
 
+adminRouter.get('/exams/:id/results', async (req, res, next) => {
+  try {
+    const exam = await Examination.findById(req.params.id).lean();
+    if (!exam) throw new AppError('Examination not found', 404, 'EXAM_NOT_FOUND');
+
+    const [assignments, attempts, results] = await Promise.all([
+      ExamAssignment.find({ examinationId: exam._id })
+        .populate('studentId', 'fullName rollNumber phoneNumber')
+        .lean(),
+      Attempt.find({ examinationId: exam._id })
+        .populate('studentId', 'fullName rollNumber phoneNumber')
+        .lean(),
+      Result.find({ examinationId: exam._id })
+        .populate('studentId', 'fullName rollNumber phoneNumber')
+        .populate('attemptId', 'status')
+        .sort({ totalScore: -1, accuracy: -1, timeTakenSeconds: 1 })
+        .lean(),
+    ]);
+
+    const resultByStudent = new Map<string, (typeof results)[number] & { rank: number }>();
+    results.forEach((r, idx) => {
+      const sid = (r.studentId as unknown as { _id: { toString(): string } })?._id?.toString();
+      if (sid) resultByStudent.set(sid, { ...r, rank: idx + 1 });
+    });
+
+    const attemptByStudent = new Map<string, (typeof attempts)[number]>();
+    attempts.forEach((a) => {
+      const sid = (a.studentId as unknown as { _id: { toString(): string } })?._id?.toString();
+      if (sid) attemptByStudent.set(sid, a);
+    });
+
+    const seenStudents = new Set<string>();
+    const rows: Array<Record<string, unknown>> = [];
+
+    const pushStudentRow = (
+      sid: string,
+      stu: { fullName?: string; rollNumber?: string; phoneNumber?: string } | null
+    ) => {
+      if (seenStudents.has(sid)) return;
+      seenStudents.add(sid);
+      const resDoc = resultByStudent.get(sid);
+      const attDoc = attemptByStudent.get(sid);
+      rows.push({
+        studentId: sid,
+        rollNumber: stu?.rollNumber ?? 'Unknown',
+        studentName: stu?.fullName ?? 'Unknown',
+        phoneNumber: stu?.phoneNumber ?? '',
+        mathematicsScore: resDoc?.mathematicsScore ?? 0,
+        physicsScore: resDoc?.physicsScore ?? 0,
+        chemistryScore: resDoc?.chemistryScore ?? 0,
+        totalScore: resDoc?.totalScore ?? 0,
+        correctCount: resDoc?.correctCount ?? 0,
+        wrongCount: resDoc?.wrongCount ?? 0,
+        unansweredCount: resDoc?.unansweredCount ?? 0,
+        accuracy: resDoc?.accuracy ?? 0,
+        rank: resDoc?.rank ?? null,
+        timeTakenSeconds: resDoc?.timeTakenSeconds ?? 0,
+        status: resDoc ? (attDoc?.status ?? 'SUBMITTED') : (attDoc?.status ?? 'NOT_STARTED'),
+        submittedAt: resDoc?.submittedAt ?? null,
+        resultId: resDoc?._id ?? null,
+      });
+    };
+
+    assignments.forEach((a) => {
+      const stu = a.studentId as unknown as {
+        _id: { toString(): string };
+        fullName?: string;
+        rollNumber?: string;
+        phoneNumber?: string;
+      } | null;
+      if (stu?._id) pushStudentRow(stu._id.toString(), stu);
+    });
+
+    attempts.forEach((a) => {
+      const stu = a.studentId as unknown as {
+        _id: { toString(): string };
+        fullName?: string;
+        rollNumber?: string;
+        phoneNumber?: string;
+      } | null;
+      if (stu?._id) pushStudentRow(stu._id.toString(), stu);
+    });
+
+    const completedRows = rows.filter((r) => r.resultId !== null);
+    const scores = completedRows.map((r) => Number(r.totalScore));
+    const avg = (arr: number[]) =>
+      arr.length > 0 ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : 0;
+
+    res.json({
+      examination: {
+        _id: exam._id,
+        title: exam.title,
+        examinationCode: exam.examinationCode,
+        maximumMarks: exam.maximumMarks,
+      },
+      summary: {
+        totalAssigned: rows.length,
+        completed: completedRows.length,
+        inProgress: rows.filter((r) => r.status === 'IN_PROGRESS').length,
+        notAttended: rows.filter((r) => r.status === 'NOT_STARTED').length,
+        averageScore: avg(scores),
+        highestScore: scores.length > 0 ? Math.max(...scores) : 0,
+        lowestScore: scores.length > 0 ? Math.min(...scores) : 0,
+        mathAvg: avg(completedRows.map((r) => Number(r.mathematicsScore))),
+        physicsAvg: avg(completedRows.map((r) => Number(r.physicsScore))),
+        chemistryAvg: avg(completedRows.map((r) => Number(r.chemistryScore))),
+      },
+      rows,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 adminRouter.post(
   '/exams/parse-students',
   pdfUpload.single('studentsFile'),

@@ -209,6 +209,13 @@ export const AdminExamsPage: React.FC = () => {
                 <td className="p-3 flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => navigate(`/admin/exams/${exam._id}/results`)}
+                    className="px-2.5 py-1 rounded bg-[#B5492F] text-white text-xs font-medium"
+                  >
+                    View Results
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openQuestionPaper(exam)}
                     className="px-2.5 py-1 rounded bg-[#14336B] text-white text-xs font-medium flex items-center gap-1"
                   >
