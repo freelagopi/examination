@@ -462,14 +462,19 @@ adminRouter.post(
         const questionType = (qNum - 1) % 25 >= 20 ? 'NUMERICAL' : 'MCQ';
         const rawAns = keyMap.get(qNum) || '';
         const isDeleted = rawAns.toLowerCase() === 'del';
-        const status = !rawAns || isDeleted ? 'NEEDS_REVIEW' : 'VERIFIED';
+        const previewText =
+          questionTextMap.get(qNum) || `Question ${qNum} (${subject} - ${questionType})`;
+        const hasBrokenMath = /[\uFFFD\u25A1]/.test(previewText) || !questionTextMap.has(qNum);
+        const renderMode = hasBrokenMath ? 'IMAGE_FALLBACK' : 'STRUCTURED_TEXT';
+        const status = !rawAns || isDeleted || hasBrokenMath ? 'NEEDS_REVIEW' : 'VERIFIED';
 
         extracted.push({
           questionNumber: qNum,
           subject,
           questionType,
-          previewText:
-            questionTextMap.get(qNum) || `Question ${qNum} (${subject} - ${questionType})`,
+          previewText,
+          renderMode,
+          questionContent: [{ type: 'text', value: previewText }],
           correctAnswer: isDeleted ? 'del' : rawAns.toUpperCase(),
           isDeleted,
           status,

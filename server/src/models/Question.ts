@@ -2,6 +2,17 @@ import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
 export type SubjectName = 'Mathematics' | 'Physics' | 'Chemistry';
 export type QuestionType = 'MCQ' | 'NUMERICAL';
+export type RenderMode = 'STRUCTURED_TEXT' | 'HYBRID' | 'IMAGE_FALLBACK';
+
+export interface IContentBlock {
+  type: 'text' | 'latex' | 'image' | 'table';
+  value: string;
+}
+
+export interface IStructuredOption {
+  id: string;
+  content: IContentBlock[];
+}
 
 export interface IQuestion extends Document {
   examinationId: Types.ObjectId;
@@ -23,6 +34,10 @@ export interface IQuestion extends Document {
   validationStatus?: 'VERIFIED' | 'NEEDS_REVIEW' | 'MISSING_ANSWER' | 'DUPLICATE' | 'INVALID';
   reviewedBy?: Types.ObjectId;
   reviewedAt?: Date;
+  renderMode?: RenderMode;
+  questionContent?: IContentBlock[];
+  structuredOptions?: IStructuredOption[];
+  sourcePages?: number[];
 }
 
 const questionSchema = new Schema<IQuestion>({
@@ -53,6 +68,22 @@ const questionSchema = new Schema<IQuestion>({
   },
   reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   reviewedAt: { type: Date },
+  renderMode: {
+    type: String,
+    enum: ['STRUCTURED_TEXT', 'HYBRID', 'IMAGE_FALLBACK'],
+    default: 'IMAGE_FALLBACK',
+  },
+  questionContent: {
+    type: [
+      {
+        type: { type: String, enum: ['text', 'latex', 'image', 'table'], required: true },
+        value: { type: String, required: true },
+      },
+    ],
+    default: [],
+  },
+  structuredOptions: { type: Schema.Types.Mixed, default: [] },
+  sourcePages: { type: [Number], default: [] },
 });
 
 questionSchema.index(

@@ -8,6 +8,12 @@ export interface AuthUser {
 
 export type SubjectName = 'Mathematics' | 'Physics' | 'Chemistry';
 export type QuestionType = 'MCQ' | 'NUMERICAL';
+export type RenderMode = 'STRUCTURED_TEXT' | 'HYBRID' | 'IMAGE_FALLBACK';
+
+export interface ContentBlock {
+  type: 'text' | 'latex' | 'image' | 'table';
+  value: string;
+}
 
 export interface QuestionItem {
   _id: string;
@@ -19,6 +25,8 @@ export interface QuestionItem {
   positiveMarks: number;
   negativeMarks: number;
   isDeleted: boolean;
+  renderMode?: RenderMode;
+  questionContent?: ContentBlock[];
 }
 
 export interface ResponseItem {

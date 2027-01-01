@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-12-31T18:38:10.863Z",
+  "baseUrl": "http://localhost:5000",
+  "users": 10,
+  "succeeded": 10,
+  "failed": 0,
+  "totalRequests": 120,
+  "failedRequests": 10,
+  "durationSec": 297.99,
+  "rps": 0.4,
+  "p50Ms": 24003.37,
+  "p95Ms": 41031.92,
+  "p99Ms": 41150.87
+}

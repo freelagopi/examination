@@ -1,0 +1,2 @@
+timestamp,baseUrl,users,succeeded,failed,totalRequests,failedRequests,durationSec,rps,p50Ms,p95Ms,p99Ms
+2026-12-31T18:23:40.686Z,http://localhost:5000,1000,0,1000,1300,1000,2.86,454.87,674.89,2426.51,2545.17
